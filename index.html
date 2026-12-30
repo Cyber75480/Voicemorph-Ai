@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="VoiceMorph AI — a voice conversion studio prototype.">
+  <title>VoiceMorph AI — Voice Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#dashboard" aria-label="VoiceMorph home">
+        <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
+        <span>voice<span class="brand-accent">morph</span><small>AI VOICE STUDIO</small></span>
+      </a>
+      <div class="nav-label">WORKSPACE</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-page="dashboard"><span class="nav-icon">▦</span> Dashboard</button>
+        <button class="nav-item" data-page="library"><span class="nav-icon">◉</span> Voice library <span class="nav-count" id="voiceCount">0</span></button>
+        <button class="nav-item" data-page="converter"><span class="nav-icon">⇄</span> Audio converter</button>
+        <button class="nav-item" data-page="live"><span class="nav-icon">◖</span> Live converter <span class="soon">SOON</span></button>
+      </nav>
+      <div class="nav-label lower-label">YOUR SPACE</div>
+      <nav class="main-nav">
+        <button class="nav-item" data-page="history"><span class="nav-icon">◷</span> History</button>
+        <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span> Settings</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="status-dot"></div>
+        <div><strong>Prototype mode</strong><small>Local browser storage</small></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Toggle menu">☰</button>
+        <div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumbPage">Dashboard</strong></div>
+        <div class="top-actions">
+          <span class="prototype-pill"><i></i> FRONTEND PREVIEW</span>
+          <div class="avatar">VM</div>
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="page active" id="page-dashboard">
+          <div class="welcome-row">
+            <div>
+              <div class="eyebrow">YOUR CREATIVE WORKSPACE</div>
+              <h1>Make every voice<br><span>sound different.</span></h1>
+              <p class="subheading">Your voice conversion workspace, all in one place.</p>
+            </div>
+            <div class="hero-orb" aria-hidden="true"><div class="orb-core"></div><div class="orb-ring ring-one"></div><div class="orb-ring ring-two"></div><div class="orb-wave">∿ ∿ ∿</div></div>
+          </div>
+
+          <div class="notice"><span class="notice-icon">✦</span><div><strong>Welcome to VoiceMorph</strong><p>This is the first frontend build. You can create local voice profiles and preview audio uploads. AI conversion and live processing will be connected in a later stage.</p></div><button class="notice-close" aria-label="Dismiss notice">×</button></div>
+
+          <div class="section-heading"><div><div class="eyebrow">OVERVIEW</div><h2>Your workspace</h2></div><button class="text-button" data-go="library">Open voice library <span>→</span></button></div>
+          <div class="stats-grid">
+            <article class="stat-card"><div class="stat-top"><span>Saved voice profiles</span><span class="stat-icon purple">◉</span></div><strong id="dashVoiceCount">0</strong><small>Profiles in this browser</small></article>
+            <article class="stat-card"><div class="stat-top"><span>Reference samples</span><span class="stat-icon blue">♫</span></div><strong id="dashSampleCount">0</strong><small>Audio files added locally</small></article>
+            <article class="stat-card"><div class="stat-top"><span>Conversions</span><span class="stat-icon orange">⇄</span></div><strong>—</strong><small>AI engine not connected</small></article>
+          </div>
+
+          <div class="section-heading quick-heading"><div><div class="eyebrow">GET STARTED</div><h2>What would you like to do?</h2></div></div>
+          <div class="quick-grid">
+            <button class="quick-card" data-go="library"><span class="quick-icon purple">◉</span><strong>Build your voice library</strong><p>Add authorized reference recordings and organize them into reusable profiles.</p><span class="quick-link">Manage voices <b>→</b></span></button>
+            <button class="quick-card" data-go="converter"><span class="quick-icon blue">⇄</span><strong>Convert an audio file</strong><p>Choose a source recording and a saved target voice profile.</p><span class="quick-link">Open converter <b>→</b></span></button>
+            <button class="quick-card" data-go="live"><span class="quick-icon orange">◖</span><strong>Try live conversion</strong><p>Live microphone conversion is planned for a future release.</p><span class="quick-link">View live mode <b>→</b></span></button>
+          </div>
+        </section>
+
+        <section class="page" id="page-library">
+          <div class="page-title-row"><div><div class="eyebrow">VOICE MANAGEMENT</div><h1>Voice library</h1><p class="subheading">Keep authorized voice references organized in reusable profiles.</p></div><button class="primary-button" id="newProfileBtn">＋ New voice profile</button></div>
+          <div class="privacy-banner"><span>♢</span><p><strong>Use voices with permission.</strong> Only add recordings of yourself or people who have explicitly agreed to this use. Don't use generated audio to mislead others about who is speaking.</p></div>
+          <div class="library-toolbar"><div class="search-box"><span>⌕</span><input id="voiceSearch" type="search" placeholder="Search your voice profiles..." aria-label="Search voice profiles"></div><span class="muted" id="librarySummary">0 profiles</span></div>
+          <div class="voice-grid" id="voiceGrid"></div>
+          <div class="empty-state" id="libraryEmpty"><div class="empty-symbol">◉</div><h3>Your voice library is empty</h3><p>Create a profile, give it a name, and add one or more reference recordings.</p><button class="primary-button" id="emptyCreateBtn">＋ Create your first profile</button></div>
+        </section>
+
+        <section class="page" id="page-converter">
+          <div class="eyebrow">AUDIO WORKSPACE</div><h1>Audio converter</h1><p class="subheading">Choose a source recording and an authorized target voice profile.</p>
+          <div class="converter-layout">
+            <div class="panel">
+              <div class="panel-heading"><span class="step-number">01</span><div><h3>Source audio</h3><p>The recording you want to convert</p></div></div>
+              <label class="upload-zone" for="sourceAudio"><span class="upload-symbol">↑</span><strong>Choose an audio file</strong><small>MP3, WAV, M4A, OGG or other browser-supported audio</small><span class="browse-label">Browse files</span><input type="file" id="sourceAudio" accept="audio/*"></label>
+              <div class="audio-file hidden" id="sourcePreview"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-heading"><span class="step-number">02</span><div><h3>Target voice</h3><p>Select a saved voice profile</p></div></div>
+              <div class="target-select" id="targetSelect"><div class="target-empty">No saved voice profiles yet. <button class="inline-link" data-go="library">Create one in your library</button>.</div></div>
+              <div class="selected-note" id="selectedNote">Your selected profile will be used as the target reference.</div>
+            </div>
+          </div>
+          <div class="convert-action panel"><div><h3>Ready when you are</h3><p>Audio conversion becomes available after the AI processing service is connected.</p></div><button class="primary-button" id="convertBtn" disabled>✦ Convert audio</button></div>
+          <div class="engine-note"><span>ⓘ</span><p><strong>AI engine not connected yet.</strong> This build handles the interface and local audio selection only. It does not clone or transform voices. We'll connect and test a consent-based conversion backend in a later stage.</p></div>
+        </section>
+
+        <section class="page" id="page-live">
+          <div class="eyebrow">REAL-TIME AUDIO</div><h1>Live converter</h1><p class="subheading">A future workspace for low-latency microphone conversion.</p>
+          <div class="live-card"><div class="live-visual"><div class="mic-orbit"><span>◖</span></div><div class="live-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><span class="coming-pill">IN DEVELOPMENT</span><h2>Real-time voice transformation</h2><p>Live conversion needs a streaming audio pipeline and a low-latency AI server. We'll add it after uploaded-audio conversion is working reliably.</p><button class="secondary-button" data-go="converter">Start with audio conversion <span>→</span></button></div>
+        </section>
+
+        <section class="page" id="page-history">
+          <div class="eyebrow">YOUR ACTIVITY</div><h1>Conversion history</h1><p class="subheading">Your completed conversions will appear here once the AI service is connected.</p>
+          <div class="empty-state history-empty"><div class="empty-symbol">◷</div><h3>No conversions yet</h3><p>There aren't any completed conversions in this prototype.</p><button class="secondary-button" data-go="converter">Open audio converter</button></div>
+        </section>
+
+        <section class="page" id="page-settings">
+          <div class="eyebrow">PREFERENCES</div><h1>Settings</h1><p class="subheading">Manage this prototype and learn where your data is stored.</p>
+          <div class="settings-panel"><div class="setting-row"><div><strong>Storage mode</strong><p>Voice profile names and sample metadata are stored in this browser. Audio files are selected locally and are not uploaded to a server.</p></div><span class="local-badge">LOCAL</span></div><div class="setting-row"><div><strong>Account integration</strong><p>Firebase Authentication and Firestore are not connected yet.</p></div><span class="muted">PLANNED</span></div><div class="setting-row"><div><strong>AI processing</strong><p>No voice conversion takes place in this version.</p></div><span class="muted">PLANNED</span></div><div class="setting-row danger-row"><div><strong>Clear local prototype data</strong><p>Delete voice profile names and sample metadata saved in this browser.</p></div><button class="danger-button" id="clearDataBtn">Clear data</button></div></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="modal" id="profileModal">
+    <form method="dialog" id="profileForm">
+      <div class="modal-head"><div><div class="eyebrow">NEW PROFILE</div><h2>Create voice profile</h2></div><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
+      <label class="field-label" for="profileName">Profile name</label><input class="text-input" id="profileName" maxlength="40" placeholder="e.g. My reference voice" required>
+      <label class="consent-check"><input type="checkbox" id="consentCheck" required><span>I confirm that this is my voice or I have the speaker's explicit permission to use this recording for voice conversion.</span></label>
+      <div class="modal-actions"><button class="secondary-button" value="cancel">Cancel</button><button class="primary-button" id="createProfileSubmit" value="default">Create profile</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="sampleModal">
+    <form method="dialog" id="sampleForm">
+      <div class="modal-head"><div><div class="eyebrow">REFERENCE RECORDINGS</div><h2 id="sampleModalTitle">Add samples</h2></div><button class="icon-button" value="cancel" aria-label="Close">×</button></div>
+      <p class="modal-description">Add one or more clear recordings from the same consenting speaker. Use clean speech without background music where possible.</p>
+      <label class="upload-zone compact-upload" for="sampleFiles"><span class="upload-symbol">↑</span><strong>Select reference recordings</strong><small>You can select multiple audio files</small><input type="file" id="sampleFiles" accept="audio/*" multiple></label>
+      <div class="pending-files" id="pendingFiles">No files selected</div>
+      <div class="modal-actions"><button class="secondary-button" value="cancel">Cancel</button><button class="primary-button" id="saveSamplesBtn" value="default" disabled>Add recordings</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="detailModal">
+    <div class="modal-head"><div><div class="eyebrow">VOICE PROFILE</div><h2 id="detailTitle">Profile</h2></div><button class="icon-button" id="closeDetail" aria-label="Close">×</button></div>
+    <div id="detailContent"></div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="js/app.js"></script>
+</body>
+</html>
