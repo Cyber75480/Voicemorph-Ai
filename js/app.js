@@ -1,145 +1,34 @@
-const STORAGE_KEY = "voicemorph-profiles-v1";
-let profiles = loadProfiles();
-let activeProfileId = null;
-let pendingSampleFiles = [];
-let sourceObjectUrl = null;
-
-const $ = (id) => document.getElementById(id);
-const pages = ["dashboard","library","converter","live","history","settings"];
-
-function loadProfiles(){
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
-  catch { return []; }
-}
-function saveProfiles(){
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(profiles));
-  updateCounts();
-}
-function uid(){ return "vm_" + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
-function escapeHTML(value){
-  return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-}
-function toast(message){
-  const el=$("toast"); el.textContent=message; el.classList.add("show");
-  clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove("show"),2600);
-}
-function navigate(page){
-  if(!pages.includes(page)) return;
-  pages.forEach(p=>$("page-"+p).classList.toggle("active",p===page));
-  document.querySelectorAll(".nav-item[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  $("breadcrumbPage").textContent=page==="live"?"Live converter":page.charAt(0).toUpperCase()+page.slice(1);
-  $("sidebar").classList.remove("open");
-  if(page==="library") renderLibrary();
-  if(page==="converter") renderTargets();
-  window.scrollTo({top:0,behavior:"smooth"});
-}
-document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));
-document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.go)));
-$("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
-document.querySelector(".notice-close").addEventListener("click",e=>e.currentTarget.closest(".notice").remove());
-
-function updateCounts(){
-  const sampleCount=profiles.reduce((n,p)=>n+(p.samples?.length||0),0);
-  $("voiceCount").textContent=profiles.length;
-  $("dashVoiceCount").textContent=profiles.length;
-  $("dashSampleCount").textContent=sampleCount;
-}
-function renderLibrary(){
-  const query=$("voiceSearch").value.trim().toLowerCase();
-  const visible=profiles.filter(p=>p.name.toLowerCase().includes(query));
-  $("librarySummary").textContent=`${profiles.length} profile${profiles.length===1?"":"s"}`;
-  $("voiceGrid").innerHTML=visible.map(p=>`
-    <article class="voice-card">
-      <div class="voice-card-top"><div class="voice-avatar">◉</div><div style="min-width:0;flex:1"><h3>${escapeHTML(p.name)}</h3><small>Created ${new Date(p.createdAt).toLocaleDateString()}</small></div></div>
-      <div class="sample-count"><span>Reference recordings</span><strong>${p.samples.length}</strong></div>
-      <div class="voice-card-actions"><button class="small-button primary-small" data-add="${p.id}">＋ Add samples</button><button class="small-button" data-detail="${p.id}">View profile</button></div>
-    </article>`).join("");
-  $("libraryEmpty").classList.toggle("hidden",profiles.length>0);
-  $("voiceGrid").classList.toggle("hidden",visible.length===0);
-  if(profiles.length>0 && visible.length===0){
-    $("voiceGrid").innerHTML=`<div class="empty-state"><h3>No matching profiles</h3><p>Try a different search.</p></div>`;
-    $("voiceGrid").classList.remove("hidden");
-  }
-  $("voiceGrid").querySelectorAll("[data-add]").forEach(b=>b.addEventListener("click",()=>openSampleModal(b.dataset.add)));
-  $("voiceGrid").querySelectorAll("[data-detail]").forEach(b=>b.addEventListener("click",()=>openDetail(b.dataset.detail)));
-}
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getFirestore,collection,doc,getDocs,setDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import {firebaseConfig} from "./firebase-config.js";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+let profiles=[],user=null,ready=false,activeProfileId=null,pendingSampleFiles=[],sourceObjectUrl=null;
+const $=id=>document.getElementById(id),pages=["dashboard","library","converter","live","history","settings"];
+const uid=()=>"vm_"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m){const e=$("toast");e.textContent=m;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),2600)}
+function fmt(n){return n<1048576?`${(n/1024).toFixed(0)} KB`:`${(n/1048576).toFixed(1)} MB`}
+function col(){if(!user)throw Error("Sign in first.");return collection(db,"users",user.uid,"voiceProfiles")}
+async function save(p){if(!ready)throw Error("Account data is still loading.");await setDoc(doc(db,"users",user.uid,"voiceProfiles",p.id),p)}
+async function load(){const s=await getDocs(col());profiles=s.docs.map(d=>d.data()).sort((a,b)=>(b.createdAt||"").localeCompare(a.createdAt||""));ready=true;counts();renderLibrary();renderTargets();updateConvert()}
+function counts(){const n=profiles.reduce((a,p)=>a+(p.samples?.length||0),0);$("voiceCount").textContent=profiles.length;$("dashVoiceCount").textContent=profiles.length;$("dashSampleCount").textContent=n}
+function navigate(p){if(!pages.includes(p))return;pages.forEach(x=>$("page-"+x).classList.toggle("active",x===p));document.querySelectorAll(".nav-item[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===p));$("breadcrumbPage").textContent=p==="live"?"Live converter":p[0].toUpperCase()+p.slice(1);$("sidebar").classList.remove("open");if(p==="library")renderLibrary();if(p==="converter")renderTargets();window.scrollTo({top:0,behavior:"smooth"})}
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.page)));document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>navigate(b.dataset.go)));$("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));document.querySelector(".notice-close")?.addEventListener("click",e=>e.currentTarget.closest(".notice").remove());
+function renderLibrary(){const q=$("voiceSearch").value.trim().toLowerCase(),vis=profiles.filter(p=>(p.name||"").toLowerCase().includes(q));$("librarySummary").textContent=`${profiles.length} profile${profiles.length===1?"":"s"}`;$("voiceGrid").innerHTML=vis.map(p=>`<article class="voice-card"><div class="voice-card-top"><div class="voice-avatar">◉</div><div style="min-width:0;flex:1"><h3>${esc(p.name)}</h3><small>Created ${new Date(p.createdAt).toLocaleDateString()}</small></div></div><div class="sample-count"><span>Reference recordings</span><strong>${p.samples?.length||0}</strong></div><div class="voice-card-actions"><button class="small-button primary-small" data-add="${p.id}">＋ Add samples</button><button class="small-button" data-detail="${p.id}">View profile</button></div></article>`).join("");$("libraryEmpty").classList.toggle("hidden",profiles.length>0);$("voiceGrid").classList.toggle("hidden",vis.length===0);if(profiles.length&&!vis.length){$("voiceGrid").innerHTML='<div class="empty-state"><h3>No matching profiles</h3><p>Try a different search.</p></div>';$ ("voiceGrid").classList.remove("hidden")};$("voiceGrid").querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>openSample(b.dataset.add));$("voiceGrid").querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>detail(b.dataset.detail))}
 $("voiceSearch").addEventListener("input",renderLibrary);
-
-function openProfileModal(){ $("profileName").value=""; $("consentCheck").checked=false; $("profileModal").showModal(); }
-$("newProfileBtn").addEventListener("click",openProfileModal);
-$("emptyCreateBtn").addEventListener("click",openProfileModal);
-$("profileForm").addEventListener("submit",e=>{
-  if(e.submitter?.value==="cancel") return;
-  e.preventDefault();
-  const name=$("profileName").value.trim();
-  if(!name || !$("consentCheck").checked){toast("Enter a name and confirm permission.");return;}
-  const p={id:uid(),name,createdAt:new Date().toISOString(),consentStatus:"user-confirmed",samples:[]};
-  profiles.unshift(p);saveProfiles();$("profileModal").close();renderLibrary();renderTargets();toast("Voice profile created.");
-  openSampleModal(p.id);
-});
-function openSampleModal(id){
-  activeProfileId=id;pendingSampleFiles=[];$("sampleFiles").value="";$("pendingFiles").textContent="No files selected";$("saveSamplesBtn").disabled=true;
-  const p=profiles.find(x=>x.id===id);$("sampleModalTitle").textContent=`Add samples — ${p?.name||"Voice profile"}`;$("sampleModal").showModal();
-}
-$("sampleFiles").addEventListener("change",e=>{
-  pendingSampleFiles=[...e.target.files].filter(f=>f.type.startsWith("audio/"));
-  $("pendingFiles").textContent=pendingSampleFiles.length?pendingSampleFiles.map(f=>`${f.name} · ${formatBytes(f.size)}`).join("\n"):"No supported audio files selected";
-  $("pendingFiles").style.whiteSpace="pre-line";$("saveSamplesBtn").disabled=pendingSampleFiles.length===0;
-});
-function formatBytes(n){return n<1024*1024?`${(n/1024).toFixed(0)} KB`:`${(n/1024/1024).toFixed(1)} MB`;}
-$("sampleForm").addEventListener("submit",e=>{
-  if(e.submitter?.value==="cancel") return;
-  e.preventDefault();
-  const p=profiles.find(x=>x.id===activeProfileId);if(!p)return;
-  pendingSampleFiles.forEach(file=>p.samples.push({id:uid(),name:file.name,size:file.size,type:file.type,addedAt:new Date().toISOString()}));
-  saveProfiles();$("sampleModal").close();renderLibrary();renderTargets();toast(`${pendingSampleFiles.length} sample(s) added to profile.`);
-});
-function openDetail(id){
-  const p=profiles.find(x=>x.id===id);if(!p)return;
-  $("detailTitle").textContent=p.name;
-  $("detailContent").innerHTML=`<p class="modal-description">${p.samples.length} reference recording(s) · Created ${new Date(p.createdAt).toLocaleString()}</p>`+
-    (p.samples.length?p.samples.map(s=>`<div class="detail-sample"><strong>♫ ${escapeHTML(s.name)}<br><small style="color:#8290ab;font-weight:400">${formatBytes(s.size)}</small></strong><button class="small-button" data-remove-sample="${s.id}">Remove</button></div>`).join(""):`<p class="modal-description">No recordings added yet.</p>`)+
-    `<div class="modal-actions"><button class="danger-button" id="deleteProfileBtn">Delete profile</button><button class="primary-button" id="detailAddBtn">＋ Add samples</button></div>`;
-  $("detailModal").showModal();
-  $("detailContent").querySelectorAll("[data-remove-sample]").forEach(b=>b.addEventListener("click",()=>{
-    p.samples=p.samples.filter(s=>s.id!==b.dataset.removeSample);saveProfiles();openDetail(id);renderLibrary();renderTargets();toast("Sample metadata removed.");
-  }));
-  $("deleteProfileBtn").addEventListener("click",()=>{
-    if(!confirm(`Delete the profile "${p.name}" from this browser?`))return;
-    profiles=profiles.filter(x=>x.id!==id);saveProfiles();$("detailModal").close();renderLibrary();renderTargets();toast("Profile deleted.");
-  });
-  $("detailAddBtn").addEventListener("click",()=>{$("detailModal").close();openSampleModal(id);});
-}
-$("closeDetail").addEventListener("click",()=>$("detailModal").close());
-
-function renderTargets(){
-  const holder=$("targetSelect");
-  if(!profiles.length){holder.innerHTML=`<div class="target-empty">No saved voice profiles yet. <button class="inline-link" data-go="library">Create one in your library</button>.</div>`;holder.querySelector("[data-go]").addEventListener("click",()=>navigate("library"));return;}
-  holder.innerHTML=profiles.map((p,i)=>`<label class="target-option ${i===0?"selected":""}"><input type="radio" name="targetVoice" value="${p.id}" ${i===0?"checked":""}><span style="flex:1"><strong>${escapeHTML(p.name)}</strong><small>${p.samples.length} reference recording(s)</small></span></label>`).join("");
-  holder.querySelectorAll("input").forEach(input=>input.addEventListener("change",()=>{
-    holder.querySelectorAll(".target-option").forEach(el=>el.classList.remove("selected"));input.closest(".target-option").classList.add("selected");
-    $("selectedNote").textContent=`Selected target: ${profiles.find(p=>p.id===input.value)?.name||""}`;
-  }));
-  $("selectedNote").textContent=`Selected target: ${profiles[0].name}`;
-}
-$("sourceAudio").addEventListener("change",e=>{
-  const file=e.target.files[0];if(!file)return;
-  if(!file.type.startsWith("audio/")){toast("Please choose an audio file.");return;}
-  if(sourceObjectUrl)URL.revokeObjectURL(sourceObjectUrl);
-  sourceObjectUrl=URL.createObjectURL(file);
-  $("sourcePreview").classList.remove("hidden");
-  $("sourcePreview").innerHTML=`<strong>♫ ${escapeHTML(file.name)} · ${formatBytes(file.size)}</strong><audio controls src="${sourceObjectUrl}"></audio>`;
-  updateConvertButton();
-});
-function updateConvertButton(){
-  const hasSource=$("sourceAudio").files.length>0;
-  const hasTarget=!!document.querySelector('input[name="targetVoice"]:checked');
-  $("convertBtn").disabled=!(hasSource&&hasTarget);
-}
-$("targetSelect").addEventListener("change",updateConvertButton);
-$("convertBtn").addEventListener("click",()=>toast("AI conversion is not connected in this prototype yet."));
-$("clearDataBtn").addEventListener("click",()=>{
-  if(!confirm("Clear all local VoiceMorph profile names and sample metadata from this browser?"))return;
-  profiles=[];saveProfiles();renderLibrary();renderTargets();toast("Local prototype data cleared.");
-});
-updateCounts();renderLibrary();renderTargets();updateConvertButton();
+function openProfile(){ $("profileName").value="";$("consentCheck").checked=false;$("profileModal").showModal() }$("newProfileBtn").onclick=openProfile;$("emptyCreateBtn").onclick=openProfile;
+$("profileForm").addEventListener("submit",async e=>{if(e.submitter?.value==="cancel")return;e.preventDefault();const name=$("profileName").value.trim();if(!name||!$("consentCheck").checked)return toast("Enter a name and confirm permission.");const p={id:uid(),name,createdAt:new Date().toISOString(),consentStatus:"user-confirmed",samples:[]};try{await save(p);profiles.unshift(p);counts();$("profileModal").close();renderLibrary();renderTargets();toast("Profile saved to your account.");openSample(p.id)}catch(x){toast(x.message)}});
+function openSample(id){activeProfileId=id;pendingSampleFiles=[];$("sampleFiles").value="";$("pendingFiles").textContent="No files selected";$("saveSamplesBtn").disabled=true;$("sampleModalTitle").textContent=`Add samples — ${profiles.find(p=>p.id===id)?.name||"Voice profile"}`;$("sampleModal").showModal()}
+$("sampleFiles").addEventListener("change",e=>{pendingSampleFiles=[...e.target.files].filter(f=>f.type.startsWith("audio/"));$("pendingFiles").textContent=pendingSampleFiles.length?pendingSampleFiles.map(f=>`${f.name} · ${fmt(f.size)}`).join("\n"):"No supported audio files selected";$("pendingFiles").style.whiteSpace="pre-line";$("saveSamplesBtn").disabled=!pendingSampleFiles.length});
+$("sampleForm").addEventListener("submit",async e=>{if(e.submitter?.value==="cancel")return;e.preventDefault();const p=profiles.find(x=>x.id===activeProfileId);if(!p)return;const added=pendingSampleFiles.map(f=>({id:uid(),name:f.name,size:f.size,type:f.type,addedAt:new Date().toISOString()}));p.samples=[...(p.samples||[]),...added];try{await save(p);$("sampleModal").close();counts();renderLibrary();renderTargets();toast("Sample metadata saved. Audio files remain on this device.")}catch(x){p.samples=p.samples.filter(s=>!added.some(a=>a.id===s.id));toast(x.message)}});
+function detail(id){const p=profiles.find(x=>x.id===id);if(!p)return;$("detailTitle").textContent=p.name;$("detailContent").innerHTML=`<p class="modal-description">${p.samples?.length||0} reference recording(s) · Created ${new Date(p.createdAt).toLocaleString()}</p>`+(p.samples?.length?p.samples.map(s=>`<div class="detail-sample"><strong>♫ ${esc(s.name)}<br><small style="color:#8290ab;font-weight:400">${fmt(s.size)}</small></strong><button class="small-button" data-remove-sample="${s.id}">Remove</button></div>`).join(""):'<p class="modal-description">No recordings added yet.</p>')+'<div class="modal-actions"><button class="danger-button" id="deleteProfileBtn">Delete profile</button><button class="primary-button" id="detailAddBtn">＋ Add samples</button></div>';
+$("detailModal").showModal();$("detailContent").querySelectorAll("[data-remove-sample]").forEach(b=>b.onclick=async()=>{p.samples=p.samples.filter(s=>s.id!==b.dataset.removeSample);try{await save(p);detail(id);renderLibrary();renderTargets();counts();toast("Sample metadata removed.")}catch(x){toast(x.message)}});$("deleteProfileBtn").onclick=async()=>{if(!confirm(`Delete profile "${p.name}" from your account?`))return;try{await deleteDoc(doc(db,"users",user.uid,"voiceProfiles",id));profiles=profiles.filter(x=>x.id!==id);$("detailModal").close();counts();renderLibrary();renderTargets();toast("Profile deleted.")}catch(x){toast(x.message)}};$("detailAddBtn").onclick=()=>{$("detailModal").close();openSample(id)}}
+$("closeDetail").onclick=()=>$("detailModal").close();
+function renderTargets(){const h=$("targetSelect");if(!profiles.length){h.innerHTML='<div class="target-empty">No saved voice profiles yet. <button class="inline-link" data-go="library">Create one in your library</button>.</div>';h.querySelector("[data-go]").onclick=()=>navigate("library");return}h.innerHTML=profiles.map((p,i)=>`<label class="target-option ${i===0?"selected":""}"><input type="radio" name="targetVoice" value="${p.id}" ${i===0?"checked":""}><span style="flex:1"><strong>${esc(p.name)}</strong><small>${p.samples?.length||0} reference recording(s)</small></span></label>`).join("");h.querySelectorAll("input").forEach(i=>i.onchange=()=>{h.querySelectorAll(".target-option").forEach(x=>x.classList.remove("selected"));i.closest(".target-option").classList.add("selected");$("selectedNote").textContent=`Selected target: ${profiles.find(p=>p.id===i.value)?.name||""}`});$("selectedNote").textContent=`Selected target: ${profiles[0].name}`}
+$("sourceAudio").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith("audio/"))return toast("Please choose an audio file.");if(sourceObjectUrl)URL.revokeObjectURL(sourceObjectUrl);sourceObjectUrl=URL.createObjectURL(f);$("sourcePreview").classList.remove("hidden");$("sourcePreview").innerHTML=`<strong>♫ ${esc(f.name)} · ${fmt(f.size)}</strong><audio controls src="${sourceObjectUrl}"></audio>`;updateConvert()});function updateConvert(){$("convertBtn").disabled=!($("sourceAudio").files.length&&document.querySelector('input[name="targetVoice"]:checked'))}$("targetSelect").addEventListener("change",updateConvert);$("convertBtn").onclick=()=>toast("AI conversion backend is not connected yet.");
+$("clearDataBtn").onclick=async()=>{if(!confirm("Delete every voice profile and its sample metadata from your Firestore account?"))return;try{for(const p of profiles)await deleteDoc(doc(db,"users",user.uid,"voiceProfiles",p.id));profiles=[];counts();renderLibrary();renderTargets();toast("Account profile metadata cleared.")}catch(x){toast(x.message)}};
+function accountOpen(){$("accountMessage").textContent="";$("accountModal").showModal()}$("accountBtn").onclick=accountOpen;$("closeAccount").onclick=()=>$("accountModal").close();
+function err(x){const c=x?.code||"";if(c.includes("invalid-credential"))return"Email or password is incorrect.";if(c.includes("email-already-in-use"))return"This email already has an account. Sign in instead.";if(c.includes("weak-password"))return"Use a password with at least 6 characters.";if(c.includes("operation-not-allowed"))return"Enable Email/Password in Firebase Authentication.";if(c.includes("permission-denied"))return"Firestore denied access. Check the published rules.";return x?.message||"Something went wrong."}
+$("accountForm").onsubmit=async e=>{e.preventDefault();$("accountMessage").textContent="Signing in…";try{await signInWithEmailAndPassword(auth,$("accountEmail").value.trim(),$("accountPassword").value)}catch(x){$("accountMessage").textContent=err(x)}};$("registerBtn").onclick=async()=>{try{await createUserWithEmailAndPassword(auth,$("accountEmail").value.trim(),$("accountPassword").value)}catch(x){$("accountMessage").textContent=err(x)}};$("logoutBtn").onclick=async()=>{await signOut(auth);$("accountModal").close();toast("Signed out.")};
+onAuthStateChanged(auth,async u=>{user=u;ready=false;profiles=[];$("accountStatus").textContent=u?u.email:"Not signed in";$("accountBtn").textContent=u?"Account":"Sign in";$("logoutBtn").classList.toggle("hidden",!u);$("loginBtn").classList.toggle("hidden",!!u);$("registerBtn").classList.toggle("hidden",!!u);$("accountPassword").classList.toggle("hidden",!!u);$("accountEmail").readOnly=!!u;$("accountEmail").value=u?.email||"";if(u){try{await load();$("accountModal").close();toast("Signed in. Profile metadata synced.")}catch(x){toast(err(x));accountOpen()}}else{counts();renderLibrary();renderTargets();updateConvert();if(!$("accountModal").open)accountOpen()}});
