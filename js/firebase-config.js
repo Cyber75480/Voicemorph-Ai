@@ -1,6 +1,6 @@
 // Public Firebase web configuration. Replace the API key placeholder with your Web app apiKey.
 export const firebaseConfig = {
-  apiKey: "PASTE_YOUR_WEB_API_KEY_HERE",
+  apiKey: "AIzaSyAP3xM_4ka4325znOToFrysFRA-iTpyymw",
   authDomain: "voicemorph-ai-aa1ba.firebaseapp.com",
   projectId: "voicemorph-ai-aa1ba",
   storageBucket: "voicemorph-ai-aa1ba.firebasestorage.app",
