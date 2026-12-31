@@ -39,7 +39,7 @@
     <main class="main-area">
       <header class="topbar">
         <button class="mobile-menu" id="mobileMenu" aria-label="Toggle menu">☰</button>
-        <div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumbPage">Dashboard</strong></div>
+        <div class="breadcrumb">Workspace <span>/</span> <strong id="breadcrumbPage">Dashboard</strong></div><div class="account-actions"><span id="accountStatus" class="account-status">Not signed in</span><button class="secondary-button account-button" id="accountBtn">Sign in</button></div>
         <div class="top-actions">
           <span class="prototype-pill"><i></i> FRONTEND PREVIEW</span>
           <div class="avatar">VM</div>
@@ -112,7 +112,7 @@
 
         <section class="page" id="page-settings">
           <div class="eyebrow">PREFERENCES</div><h1>Settings</h1><p class="subheading">Manage this prototype and learn where your data is stored.</p>
-          <div class="settings-panel"><div class="setting-row"><div><strong>Storage mode</strong><p>Voice profile names and sample metadata are stored in this browser. Audio files are selected locally and are not uploaded to a server.</p></div><span class="local-badge">LOCAL</span></div><div class="setting-row"><div><strong>Account integration</strong><p>Firebase Authentication and Firestore are not connected yet.</p></div><span class="muted">PLANNED</span></div><div class="setting-row"><div><strong>AI processing</strong><p>No voice conversion takes place in this version.</p></div><span class="muted">PLANNED</span></div><div class="setting-row danger-row"><div><strong>Clear local prototype data</strong><p>Delete voice profile names and sample metadata saved in this browser.</p></div><button class="danger-button" id="clearDataBtn">Clear data</button></div></div>
+          <div class="settings-panel"><div class="setting-row"><div><strong>Storage mode</strong><p>Voice profile names and sample metadata are saved to your signed-in Firestore account. Audio files are still selected locally and are not uploaded in this build.</p></div><span class="local-badge">LOCAL</span></div><div class="setting-row"><div><strong>Account integration</strong><p>Firebase Authentication and Firestore are connected in this build. Sign in to sync profile metadata across devices.</p></div><span class="muted">PLANNED</span></div><div class="setting-row"><div><strong>AI processing</strong><p>No voice conversion takes place in this version.</p></div><span class="muted">PLANNED</span></div><div class="setting-row danger-row"><div><strong>Clear local prototype data</strong><p>Delete voice profile names and sample metadata from your Firestore account.</p></div><button class="danger-button" id="clearDataBtn">Clear data</button></div></div>
         </section>
       </div>
     </main>
@@ -137,11 +137,12 @@
     </form>
   </dialog>
 
+  <dialog class="modal" id="accountModal"><form id="accountForm"><div class="modal-head"><div><div class="eyebrow">YOUR ACCOUNT</div><h2>Sign in to VoiceMorph</h2></div><button class="icon-button" type="button" id="closeAccount" aria-label="Close">×</button></div><p class="modal-description">Sign in to sync profile metadata. Audio files are not uploaded in this version.</p><label class="field-label" for="accountEmail">Email</label><input class="text-input" id="accountEmail" type="email" autocomplete="email" required><label class="field-label" for="accountPassword">Password</label><input class="text-input" id="accountPassword" type="password" autocomplete="current-password" minlength="6" required><div class="modal-actions"><button class="secondary-button" type="button" id="registerBtn">Create account</button><button class="primary-button" type="submit" id="loginBtn">Sign in</button></div><button class="text-button hidden" type="button" id="logoutBtn">Sign out</button><p class="modal-description" id="accountMessage" role="status"></p></form></dialog>
   <dialog class="modal" id="detailModal">
     <div class="modal-head"><div><div class="eyebrow">VOICE PROFILE</div><h2 id="detailTitle">Profile</h2></div><button class="icon-button" id="closeDetail" aria-label="Close">×</button></div>
     <div id="detailContent"></div>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="js/app.js"></script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
